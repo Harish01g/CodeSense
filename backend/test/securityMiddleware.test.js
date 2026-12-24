@@ -32,8 +32,21 @@ test("rate limiter bounds memory for new identities", () => {
     assert.equal(res.code, 429);
 });
 
+test("CORS allows alternate loopback ports only in development", () => {
+    const { origin } = createCorsOptions("http://localhost:5173", { allowLocal: true });
+    const accepts = (value) => {
+        let allowed;
+        origin(value, (error, result) => { assert.ifError(error); allowed = result; });
+        return allowed;
+    };
+    assert.equal(accepts("http://localhost:5174"), true);
+    assert.equal(accepts("http://127.0.0.1:5174"), true);
+    assert.equal(accepts("http://localhost.evil.example:5174"), false);
+    assert.equal(accepts("https://untrusted.example"), false);
+});
+
 test("CORS allows configured origins and non-browser clients", () => {
-    const { origin } = createCorsOptions("https://codesense.example/settings");
+    const { origin } = createCorsOptions("https://codesense.example/settings", { allowLocal: false });
     const accepts = (value) => {
         let allowed;
         origin(value, (error, result) => { assert.ifError(error); allowed = result; });
@@ -42,4 +55,5 @@ test("CORS allows configured origins and non-browser clients", () => {
     assert.equal(accepts("https://codesense.example"), true);
     assert.equal(accepts("https://untrusted.example"), false);
     assert.equal(accepts(undefined), true);
+    assert.equal(accepts("http://localhost:5174"), false);
 });

@@ -146,7 +146,7 @@ Run `backend/migrations/005_add_analysis_metrics_and_tests.sql` after migration 
 
 ### Browser access and request limits
 
-The API allows browser requests from the origin of `FRONTEND_URL`. When it is unset, the allowed development origins are `http://localhost:5173` and `http://127.0.0.1:5173`. Non-browser clients can still call the API with the required authentication.
+The API allows browser requests from the origin of `FRONTEND_URL`. In development, HTTP loopback origins on any port are also allowed so Vite can select an available port. In production, only the configured origin is allowed. Non-browser clients can still call the API with the required authentication.
 
 Authentication requests are limited to 30 per IP per 15 minutes. Review submissions are limited to 20 per signed-in user per 15 minutes, and password changes to 10. A rejected request returns HTTP 429 with a `Retry-After` header. Limits are held in memory per backend process. Use a shared store and configure trusted proxies carefully for multi-instance deployments.
 
