@@ -144,6 +144,26 @@ Configure `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI`, and
 
 Run `backend/migrations/005_add_analysis_metrics_and_tests.sql` after migration 004. It adds analysis output columns, private repository metadata, and OAuth storage.
 
+### Browser access and request limits
+
+The API allows browser requests from the origin of `FRONTEND_URL`. When it is unset, the allowed development origins are `http://localhost:5173` and `http://127.0.0.1:5173`. Non-browser clients can still call the API with the required authentication.
+
+Authentication requests are limited to 30 per IP per 15 minutes. Review submissions are limited to 20 per signed-in user per 15 minutes, and password changes to 10. A rejected request returns HTTP 429 with a `Retry-After` header. Limits are held in memory per backend process. Use a shared store and configure trusted proxies carefully for multi-instance deployments.
+
+### User profile
+
+All profile routes require a CodeSense Bearer token and operate on the signed-in user.
+
+- `GET /api/profile` returns `userId`, `email`, `displayName` and `createdAt`.
+- `PATCH /api/profile` accepts `{ "displayName": "Name" }`. Names must contain 1 to 80 characters. Send `null` to clear the name.
+- `POST /api/profile/password` accepts `currentPassword` and `newPassword`. The new password must be at least 12 characters and at most 72 UTF-8 bytes. Existing access tokens remain valid until they expire.
+
+Apply `backend/migrations/006_add_profile_display_name.sql` after migration 005 to enable profile names.
+
+### Review history filters
+
+`GET /api/reviews` accepts optional `q` (up to 100 characters, matching the summary or language) and `status` (`PENDING`, `COMPLETED` or `FAILED`) alongside `limit` and `offset`. Results remain scoped to the signed-in user.
+
 ### Review report additions
 
 Completed review responses now include `complexity` and `testCases`. Complexity is an approximate branch-count estimate per source file, with non-empty source lines counted as lines of code. Suggested tests are Gemini-generated examples and are not executed by the backend. Findings include a suggested code change where applicable.

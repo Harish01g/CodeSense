@@ -7,6 +7,10 @@ __pycache__/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+credentials*.json
+service-account*.json
 dist/
 build/
 coverage/

@@ -107,10 +107,25 @@ router.get("/", async (req, res, next) => {
         return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "limit must be 1–100 and offset must be 0 or greater." } });
     }
     try {
+        const search = req.query.q ?? "";
+        const status = req.query.status ?? "";
+        if (typeof search !== "string" || search.length > 100 || typeof status !== "string" || (status && !["PENDING", "COMPLETED", "FAILED"].includes(status))) {
+            return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Search must be at most 100 characters and status must be PENDING, COMPLETED, or FAILED." } });
+        }
+        const params = [req.user.id, limit, offset];
+        const conditions = ["user_id = $1"];
+        if (search.trim()) {
+            params.push(search.trim());
+            conditions.push(`POSITION(LOWER($${params.length}) IN LOWER(COALESCE(summary, '') || ' ' || language)) > 0`);
+        }
+        if (status) {
+            params.push(status);
+            conditions.push(`status = $${params.length}`);
+        }
         const result = await pool.query(
             `SELECT id, repository_id, files_analyzed, language, status, issues, summary, complexity, test_cases, created_at, updated_at
-             FROM reviews WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
-            [req.user.id, limit, offset]
+             FROM reviews WHERE ${conditions.join(" AND ")} ORDER BY created_at DESC, id DESC LIMIT $2 OFFSET $3`,
+            params
         );
         return res.json({ reviews: result.rows.map(publicReview), limit, offset });
     } catch (error) {

@@ -51,3 +51,6 @@
 - [x] Support saving and reviewing private repositories through the connected GitHub account.
 - [x] Persist per-file complexity estimates and Gemini test suggestions in review reports.
 - [ ] Apply migration 005 and verify OAuth and private repository flows against the local database.
+- [x] Add profile settings, password changes and a persistent light/dark theme.
+- [x] Add searchable, paginated review history and Markdown report downloads.
+- [ ] Apply migration 006 to enable stored display names in the local database.

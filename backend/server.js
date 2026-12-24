@@ -2,6 +2,8 @@
 const express = require("express");
 const path = require("node:path");
 const cors = require("cors");
+const createCorsOptions = require("./config/cors");
+const createRateLimiter = require("./middleware/rateLimit");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const pool = require("./config/db");
@@ -9,12 +11,13 @@ const reviewsRouter = require("./routes/reviews");
 const repositoriesRouter = require("./routes/repositories");
 const createRepositoryReviewHandler = require("./routes/repositoryReviews");
 const createAuthRouter = require("./routes/auth");
+const createProfileRouter = require("./routes/profile");
 const createGitHubOAuthRouter = require("./routes/githubOAuth");
 const createRequireAuth = require("./middleware/auth");
 
 const app = express();
 
-app.use(cors());
+app.use(cors(createCorsOptions()));
 app.use(express.json({ limit: "256kb" }));
 
 app.get("/", (req, res) => {
@@ -40,11 +43,18 @@ app.get("/db-check", async (req, res) => {
     }
 });
 
-app.use("/api/auth", createAuthRouter({ pool }));
+const windowMs = 15 * 60 * 1000;
+const authLimit = createRateLimiter({ limit: 30, windowMs });
+const reviewLimit = createRateLimiter({ limit: 20, windowMs, key: (req) => req.user.id });
+const passwordLimit = createRateLimiter({ limit: 10, windowMs, key: (req) => req.user.id });
+const postOnly = (limit) => (req, res, next) => req.method === "POST" ? limit(req, res, next) : next();
+
+app.use("/api/auth", authLimit, createAuthRouter({ pool }));
+app.use("/api/profile", createRequireAuth(), postOnly(passwordLimit), createProfileRouter({ pool }));
 app.use("/api/github", createGitHubOAuthRouter({ pool, requireAuth: createRequireAuth() }));
-app.use("/api/reviews", createRequireAuth(), reviewsRouter);
+app.use("/api/reviews", createRequireAuth(), postOnly(reviewLimit), reviewsRouter);
 app.use("/api/repositories", createRequireAuth(), repositoriesRouter);
-app.post("/api/repositories/:repositoryId/reviews", createRequireAuth(), createRepositoryReviewHandler({ pool }));
+app.post("/api/repositories/:repositoryId/reviews", createRequireAuth(), reviewLimit, createRepositoryReviewHandler({ pool }));
 
 // Keep malformed JSON and unexpected errors in the same JSON response shape.
 app.use((error, req, res, next) => {
