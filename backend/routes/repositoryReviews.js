@@ -1,5 +1,6 @@
 const { randomUUID } = require("node:crypto");
 const { decryptToken } = require("../lib/githubTokenCrypto");
+const { aiEngineRequestOptions, aiEngineTimeoutMs } = require("../lib/aiEngine");
 
 const MAX_FILES = 10;
 const MAX_FILE_CHARS = 15_000;
@@ -128,14 +129,9 @@ function createRepositoryReviewHandler({ pool }) {
             const reviewId = inserted.rows[0].id;
             let analysis;
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 70_000);
+            const timer = setTimeout(() => controller.abort(), aiEngineTimeoutMs());
             try {
-                const response = await fetch(`${process.env.AI_ENGINE_URL || "http://127.0.0.1:8000"}/analyze`, {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ language: "mixed", files }),
-                    signal: controller.signal
-                });
+                const response = await fetch(`${process.env.AI_ENGINE_URL || "http://127.0.0.1:8000"}/analyze`, aiEngineRequestOptions({ language: "mixed", files }, controller.signal));
                 if (!response.ok) throw new Error(`AI engine returned HTTP ${response.status}`);
                 analysis = await response.json();
                 if (analysis.status !== "COMPLETED" || !Array.isArray(analysis.issues) || typeof analysis.summary !== "string") throw new Error("Invalid AI response");

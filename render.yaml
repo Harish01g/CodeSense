@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: codesense-ai
+    runtime: python
+    plan: free
+    rootDir: ai-engine
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      - key: APP_ENV
+        value: production
+      - key: AI_ENGINE_TOKEN
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: codesense-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.2
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: AI_ENGINE_URL
+        sync: false
+      - key: AI_ENGINE_TIMEOUT_MS
+        value: "180000"
+      - key: AI_ENGINE_TOKEN
+        fromService:
+          type: web
+          name: codesense-ai
+          envVarKey: AI_ENGINE_TOKEN

@@ -20,6 +20,15 @@ const app = express();
 app.use(cors(createCorsOptions()));
 app.use(express.json({ limit: "256kb" }));
 
+app.get("/healthz", async (req, res) => {
+    try {
+        await pool.query("SELECT 1");
+        return res.json({ status: "ok" });
+    } catch {
+        return res.status(503).json({ status: "unavailable" });
+    }
+});
+
 app.get("/", (req, res) => {
     res.json({
         message: "Welcome to CodeSense API!",

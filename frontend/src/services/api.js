@@ -5,6 +5,9 @@ export function getApiBaseUrl() {
   if (typeof configured === "string" && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, "");
   }
+  if (import.meta.env.PROD) {
+    throw new ApiError("Set VITE_API_BASE_URL to the deployed CodeSense API URL.", { code: "CONFIGURATION_ERROR" });
+  }
   return DEFAULT_API_BASE_URL;
 }
 

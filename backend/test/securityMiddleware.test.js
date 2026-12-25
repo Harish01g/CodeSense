@@ -45,6 +45,14 @@ test("CORS allows alternate loopback ports only in development", () => {
     assert.equal(accepts("https://untrusted.example"), false);
 });
 
+test("production CORS has no localhost fallback", () => {
+    const { origin } = createCorsOptions(null, { allowLocal: false });
+    origin("http://localhost:5173", (error, allowed) => {
+        assert.ifError(error);
+        assert.equal(allowed, false);
+    });
+});
+
 test("CORS allows configured origins and non-browser clients", () => {
     const { origin } = createCorsOptions("https://codesense.example/settings", { allowLocal: false });
     const accepts = (value) => {

@@ -1,3 +1,4 @@
+import hmac
 import json
 import logging
 import os
@@ -6,7 +7,7 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from google import genai
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
@@ -104,7 +105,17 @@ def health() -> dict[str, str | bool]:
     return {"status": "Running", "geminiConfigured": bool(os.getenv("GEMINI_API_KEY"))}
 
 
-@app.post("/analyze", response_model=AnalyzeResponse)
+def require_engine_token(token: str | None = Header(default=None, alias="X-CodeSense-Engine-Token")) -> None:
+    expected = os.getenv("AI_ENGINE_TOKEN")
+    if not expected:
+        if os.getenv("APP_ENV") == "production":
+            raise HTTPException(status_code=503, detail="AI service authentication is not configured.")
+        return
+    if not token or not hmac.compare_digest(token.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Invalid AI service token.")
+
+
+@app.post("/analyze", response_model=AnalyzeResponse, dependencies=[Depends(require_engine_token)])
 def analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:

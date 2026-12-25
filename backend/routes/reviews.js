@@ -1,6 +1,7 @@
 const express = require("express");
 const { randomUUID } = require("node:crypto");
 const pool = require("../config/db");
+const { aiEngineRequestOptions, aiEngineTimeoutMs } = require("../lib/aiEngine");
 
 const router = express.Router();
 const MAX_CODE_LENGTH = 100_000;
@@ -50,14 +51,9 @@ router.post("/", async (req, res, next) => {
         let analysisResponse;
         try {
             const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 70_000);
+            const timeout = setTimeout(() => controller.abort(), aiEngineTimeoutMs());
             try {
-                const response = await fetch(`${process.env.AI_ENGINE_URL || "http://127.0.0.1:8000"}/analyze`, {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({ language: language.trim().toLowerCase(), code }),
-                    signal: controller.signal
-                });
+                const response = await fetch(`${process.env.AI_ENGINE_URL || "http://127.0.0.1:8000"}/analyze`, aiEngineRequestOptions({ language: language.trim().toLowerCase(), code }, controller.signal));
                 if (!response.ok) {
                     throw new Error(`AI engine returned HTTP ${response.status}`);
                 }

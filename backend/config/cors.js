@@ -1,7 +1,7 @@
 function createCorsOptions(frontendUrl = process.env.FRONTEND_URL, { allowLocal = process.env.NODE_ENV !== "production" } = {}) {
     const origins = frontendUrl
         ? new Set([new URL(frontendUrl).origin])
-        : new Set(["http://localhost:5173", "http://127.0.0.1:5173"]);
+        : new Set(allowLocal ? ["http://localhost:5173", "http://127.0.0.1:5173"] : []);
 
     function isLocalDevelopmentOrigin(origin) {
         if (!allowLocal) return false;
